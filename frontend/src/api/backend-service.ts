@@ -1,6 +1,13 @@
 import { request } from './client'
 import { moduleMeta } from '@/data/modules'
-import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
+import type {
+  ActionResult,
+  DrillReceiptView,
+  DrillReport,
+  EntryRow,
+  OverviewResult,
+  PageResult,
+} from '@/data/types'
 
 export { moduleMeta }
 
@@ -67,4 +74,55 @@ export async function loadOverview(): Promise<OverviewResult> {
   const response = await request('/api/overview')
   if (!response.ok) throw new Error('运营概览读取失败')
   return await response.json()
+}
+
+async function drillJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await request(path, init)
+  const payload = (await response.json()) as T & { detail?: string; ok?: boolean; message?: string }
+  if (!response.ok) {
+    throw new Error(payload?.detail || payload?.message || '演练缺档接口返回错误')
+  }
+  return payload
+}
+
+export function loadDrillReport(ref: string): Promise<DrillReport> {
+  return drillJson<DrillReport>(`/api/drill/${encodeURIComponent(ref)}/report`)
+}
+
+export function loadDrillReceipt(receiptRef: string): Promise<DrillReceiptView> {
+  return drillJson<DrillReceiptView>(`/api/drill/receipts/${encodeURIComponent(receiptRef)}`)
+}
+
+export function openDrillReceipts(ref: string): Promise<{ ok: boolean; message: string }> {
+  return drillJson(`/api/drill/${encodeURIComponent(ref)}/receipts`, { method: 'POST' })
+}
+
+export function submitDrillSupplement(
+  ref: string,
+  payload: Record<string, string | number>,
+): Promise<ActionResult> {
+  return drillJson<ActionResult>(`/api/drill/${encodeURIComponent(ref)}/supplements`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function acceptDrillAudit(
+  ref: string,
+  payload: Record<string, string> = {},
+): Promise<ActionResult> {
+  return drillJson<ActionResult>(`/api/drill/${encodeURIComponent(ref)}/audit`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function signoffDrill(
+  ref: string,
+  payload: Record<string, string> = {},
+): Promise<ActionResult> {
+  return drillJson<ActionResult>(`/api/drill/${encodeURIComponent(ref)}/signoff`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
 }

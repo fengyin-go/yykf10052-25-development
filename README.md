@@ -71,6 +71,34 @@ npm run dev
 | 链上存证 | `notarize` | 存证 | 存证编号、交易哈希、存证时间 |
 | 额度管理 | `limit` | 额度 | 额度编号、日剩余量、月剩余量 |
 
+## 演练缺档续办
+
+密钥备份演练报告缺页时按下面的流程续办，前端入口在
+`frontend/src/views/DrillContinuationView.vue`（`/drill`，密钥备份页也有链接），
+领域逻辑在 `backend/app/services/drill.py`，专用接口在 `backend/app/routers/drill.py`。
+
+1. 值班员核对报告已收页，对每个缺口页开出缺档回条，状态为 `待补档`。
+2. 来源方（含档案员）交回补件，必须命中该页已批准的来源与有效读数范围；
+   两个来源读数不同但都在有效范围内时都算有效，回条采用签收前最晚收到的那份。
+3. 审计员凭原回条接办，审计记录写明采用的批准编号与可观察读数，只补缺页，
+   不指定哪一方为准；补档结果同步到 `待审清单`。
+4. 全部缺口补齐并接办审计后才允许签收；签收前不允许出现「已完结」的审计签收。
+5. 重传同一内容、同一页号只返回已有页面，缺口和计数都不变；
+   已签收的演练与它采用的页面不会被补档重开。
+
+相关数据模块：`drill`（演练）、`drill_page`（页面）、`drill_approval`（补发批准）、
+`drill_receipt`（缺档回条）、`drill_review`（待审清单）。
+
+| 接口 | 用途 |
+| --- | --- |
+| `GET /api/drill/{ref}/report` | 缺页、候选补件、回条、审计与采用情况 |
+| `GET /api/drill/receipts/{receipt}` | 回条回查，逐份列出候选与采用项 |
+| `GET /api/drill/{ref}/pages/{page}` | 按页号或内容指纹独立回查某一页 |
+| `POST /api/drill/{ref}/receipts` | 开出缺档回条 |
+| `POST /api/drill/{ref}/supplements` | 交回补档（页号、来源、读数、内容指纹） |
+| `POST /api/drill/{ref}/audit` | 审计接办，可重复调用并沿用原回条 |
+| `POST /api/drill/{ref}/signoff` | 签收办结，重复调用不生成第二次办结 |
+
 ## 约定
 
 - 全部模块共享`frontend/src/views/WorkbenchView.vue|tsx`和一套资源路由。

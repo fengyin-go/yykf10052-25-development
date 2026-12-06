@@ -17,6 +17,13 @@ from app.services.chain import ChainService
 from app.services.ocsp import OcspService
 from app.services.hsm import HsmService
 from app.services.backup import BackupService
+from app.services.drill import (
+    DrillApprovalService,
+    DrillPageService,
+    DrillReceiptService,
+    DrillReviewService,
+    DrillService,
+)
 from app.services.tenant import TenantService
 from app.services.alert import AlertService
 from app.services.batch import BatchService
@@ -39,6 +46,11 @@ SERVICES: dict[str, BaseModuleService] = {
     "ocsp": OcspService(),
     "hsm": HsmService(),
     "backup": BackupService(),
+    "drill": DrillService(),
+    "drill_page": DrillPageService(),
+    "drill_approval": DrillApprovalService(),
+    "drill_receipt": DrillReceiptService(),
+    "drill_review": DrillReviewService(),
     "tenant": TenantService(),
     "alert": AlertService(),
     "batch": BatchService(),
